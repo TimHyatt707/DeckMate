@@ -68,7 +68,8 @@ class Service:
                       "account": self.codex.account, "login": self.codex.login, "login_error": self.codex.login_error,
                       "usage": self.codex.limits, "progress": self.progress},
             "voice": {"available": self.voice.available(), "state": self.voice.state, "level": self.voice.level,
-                      "draft": self.voice.result, "error": self.voice.error},
+                      "draft": self.voice.result, "error": self.voice.error,
+                      "setup_progress": self.voice.setup_progress, "setup_error": self.voice.setup_error},
         })
 
     def changed(self):
@@ -394,5 +395,5 @@ class Service:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await self.updates.close()
-        await self.voice.cancel()
+        await self.voice.close()
         await self.codex.close()

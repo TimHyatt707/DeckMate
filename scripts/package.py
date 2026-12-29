@@ -26,6 +26,14 @@ def frontend_licenses():
             if file.is_file() and file.name.lower().startswith(("license", "licence", "copying", "notice")):
                 yield f"licenses/{path.replace('node_modules/', '')}/{file.name}", file.read_bytes()
 
+
+def whisper_files():
+    binary = root / "build/whisper/whisper-cli"
+    if binary.is_file():
+        yield "bin/whisper-cli", binary.read_bytes()
+        yield "licenses/whisper.cpp/LICENSE", binary.with_name("LICENSE").read_bytes()
+
+
 assert json.loads((root / "plugin.json").read_text())["name"] == "DeckMate"
 target_dir = root / "release"
 target_dir.mkdir(exist_ok=True)
@@ -36,6 +44,8 @@ try:
         for path in entries:
             write_entry(bundle, path.relative_to(root).as_posix(), path.read_bytes())
         for name, content in frontend_licenses():
+            write_entry(bundle, name, content)
+        for name, content in whisper_files():
             write_entry(bundle, name, content)
     with ZipFile(temporary) as bundle:
         assert bundle.testzip() is None

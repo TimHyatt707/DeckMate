@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { command, Dispatch, getState, providerLabels, Snapshot, toolLabel } from "./api";
 import { Control, confirm } from "./Controls";
 import { MessageText } from "./Markdown";
+import { usePanelSpace } from "./panelSpace";
 import { SettingsPanel } from "./Settings";
 import { styles } from "./styles";
 
@@ -19,13 +20,15 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
   const [input, setInput] = useState(savedDraft);
   const [showActivity, setShowActivity] = useState(false);
   const [following, setFollowing] = useState(true);
+  const [scrollable, setScrollable] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const transcript = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const recording = useRef(false);
-  const approvalCard = useRef<HTMLDivElement>(null);
-  const approvalPreview = useRef<HTMLPreElement>(null);
+  const loaded = Boolean(state);
+  usePanelSpace(panel, visible && loaded, expanded);
 
   const apply = useCallback((snapshot: Snapshot) => {
     setState((last) => !last || snapshot.revision >= last.revision ? snapshot : last);
@@ -73,18 +76,33 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
 
   const selected = state?.chat.id;
   const messages = state?.chat.messages;
+  const approvalId = state?.approval?.id;
+  const syncTranscript = useCallback(() => {
+    const box = transcript.current;
+    if (!box) return;
+    if (pinned.current) box.scrollTop = box.scrollHeight;
+    setScrollable(box.scrollHeight - box.clientHeight > 2);
+    setFollowing(box.scrollHeight - box.clientHeight - box.scrollTop < 34);
+  }, []);
   useLayoutEffect(() => {
     pinned.current = true;
     setFollowing(true);
   }, [selected, page]);
   useLayoutEffect(() => {
-    if (transcript.current && pinned.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [messages, page]);
-  const approvalId = state?.approval?.id;
-  useEffect(() => {
-    if (!approvalId || !visible || page !== "chat") return;
-    approvalCard.current?.scrollIntoView({ block: "nearest" });
-  }, [approvalId, page, visible]);
+    pinned.current = !approvalId;
+    if (approvalId && transcript.current) transcript.current.scrollTop = 0;
+  }, [approvalId]);
+  useLayoutEffect(() => {
+    syncTranscript();
+  }, [messages, approvalId, page, syncTranscript]);
+  useLayoutEffect(() => {
+    const box = transcript.current;
+    if (!visible || !box) return;
+    const observer = new ResizeObserver(syncTranscript);
+    observer.observe(box);
+    syncTranscript();
+    return () => observer.disconnect();
+  }, [visible, loaded, page, syncTranscript]);
 
   if (!visible) return null;
   if (!state) {
@@ -135,15 +153,15 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
   const displayError = error || state.error || voice.error;
 
   return (
-    <Focusable className={`deckmate${expanded ? " dm-expanded" : ""}`} flow-children="column"
-      onCancel={page !== "chat" ? (event) => { event.stopPropagation(); back(); } : undefined}
-      onSecondaryActionDescription={page === "chat" ? "Keyboard" : undefined}
-      onSecondaryButton={page === "chat" ? (event) => {
+    <Focusable ref={panel} className={`deckmate${expanded ? " dm-expanded" : ""}`} flow-children="column"
+      onCancelButton={page !== "chat" ? (event) => { event.preventDefault(); event.stopPropagation(); back(); } : undefined}
+      onSecondaryActionDescription={page === "chat" && !approval ? "Keyboard" : undefined}
+      onSecondaryButton={page === "chat" && !approval ? (event) => {
         event.stopPropagation();
         composer.current?.querySelector("input")?.focus();
       } : undefined}
-      onOptionsActionDescription={page === "chat" && voice.available ? "Dictation" : undefined}
-      onOptionsButton={page === "chat" && voice.available ? (event) => { event.stopPropagation(); voiceToggle(); } : undefined}
+      onOptionsActionDescription={page === "chat" && !approval && voice.available ? "Dictation" : undefined}
+      onOptionsButton={page === "chat" && !approval && voice.available ? (event) => { event.stopPropagation(); voiceToggle(); } : undefined}
       onMenuActionDescription={page === "chat" ? "Conversations" : undefined}
       onMenuButton={page === "chat" ? (event) => { event.stopPropagation(); setPage("options"); } : undefined}
     >
@@ -154,18 +172,15 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
           <span className={`dm-light${ready ? " ready" : ""}`} />
           <span>{provider} · {ready ? (settings.provider === "codex" ? "Signed in" : "Configured") : "Setup needed"}</span>
         </div>
-        <p className="dm-caption dm-game" title={game}>
-          {game ? `${game}${appId ? ` · ${appId}` : ""}` : "No active Steam game detected"}
-        </p>
+        {game && <p className="dm-caption dm-game" title={game}>{game}{appId ? ` · ${appId}` : ""}</p>}
       </header>
-      {page === "chat" && state.updates.available && (
-        <div className="dm-row">
-          <Control onClick={() => setPage("settings")}>DeckMate v{state.updates.available} available</Control>
-        </div>
-      )}
       {displayError && <div className="dm-error" role="alert">{displayError}</div>}
-      {page === "settings" ? <SettingsPanel state={state} dispatch={dispatch} onBack={back} /> : page === "options" ? (
-        <>
+      {page === "settings" ? (
+        <Focusable className="dm-subpage" flow-children="column">
+          <SettingsPanel state={state} dispatch={dispatch} onBack={back} />
+        </Focusable>
+      ) : page === "options" ? (
+        <Focusable className="dm-subpage" flow-children="column">
           <div className="dm-row"><Control onClick={back}>Back to chat</Control></div>
           <DropdownItem label="Conversation" selectedOption={chat.id} disabled={active}
             rgOptions={state.conversations.map(({ id, title }) => ({ data: id, label: title }))}
@@ -179,16 +194,28 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
             )}>Clear conversation</Control>
           </div>
           {expanded && <Control onClick={() => Navigation.NavigateBack()}>Close expanded chat</Control>}
-        </>
+          {state.activity.length > 0 && (
+            <>
+              <div className="dm-row"><Control onClick={() => setShowActivity(!showActivity)}>
+                {showActivity ? "Hide tool activity" : `Tool activity · ${state.activity.length}`}
+              </Control></div>
+              {showActivity && <ul className="dm-activity">{state.activity.map((item, index) => (
+                <li key={index}><span>{toolLabel(item.tool)}</span><span>{item.status}</span></li>
+              ))}</ul>}
+            </>
+          )}
+        </Focusable>
       ) : (
-        <>
+        <Focusable className="dm-chat" flow-children="column">
           <Focusable className="dm-row" flow-children="row">
-            <Control onClick={() => setPage("options")}>Conversations</Control>
+            <Control onClick={() => setPage("options")}>Chats</Control>
             {!expanded && <Control onClick={() => {
               Navigation.Navigate(route);
               Navigation.CloseSideMenus();
             }}>Expand</Control>}
-            <Control onClick={() => setPage("settings")}>Settings</Control>
+            <Control onClick={() => setPage("settings")}>
+              {state.updates.available ? <>Settings <span className="dm-update-mark" role="img" aria-label="Update available">●</span></> : "Settings"}
+            </Control>
           </Focusable>
           <div className="dm-transcript" tabIndex={0} aria-label="Conversation history" ref={transcript} onScroll={() => {
             const box = transcript.current;
@@ -197,7 +224,10 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
             pinned.current = near;
             setFollowing(near);
           }}>
-            {chat.messages.length ? chat.messages.map((message, index) => (
+            {approval ? <div className="dm-approval">
+              <strong>Approval required · {toolLabel(approval.tool)}</strong>
+              <pre>{approval.details}</pre>
+            </div> : chat.messages.length ? chat.messages.map((message, index) => (
               <article key={index} className={`dm-message dm-${message.role}`}>
                 <div className="dm-role">{message.role === "user" ? "You" : providerLabels[message.provider ?? settings.provider]}</div>
                 {message.role === "user" ? <p>{message.text}</p> : <MessageText text={message.text} />}
@@ -210,44 +240,21 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
               <span>{ready ? "Ask about a game, Proton, or your Deck." : "Connect a provider in Settings to start chatting."}</span>
             </div>}
           </div>
-          {chat.messages.length > 0 && (
-            <Focusable className="dm-row" flow-children="row">
-              <Control onClick={() => scroll(-1)}>Scroll up</Control>
-              <Control disabled={following} onClick={() => transcript.current?.scrollBy(0, (transcript.current?.clientHeight ?? 0) * 0.8)}>Scroll down</Control>
+          {scrollable && (
+            <Focusable className="dm-row dm-scroll" flow-children="row">
+              <Control onClick={() => scroll(-1)}>Earlier</Control>
+              <Control disabled={following} onClick={() => transcript.current?.scrollBy(0, (transcript.current?.clientHeight ?? 0) * 0.8)}>Later</Control>
               <Control disabled={following} onClick={() => scroll(1)}>Latest</Control>
             </Focusable>
           )}
-          {approval && (
-            <div className="dm-approval" ref={approvalCard}>
-              <strong>Approval required</strong>
-              <div>{toolLabel(approval.tool)}</div>
-              <pre tabIndex={0} ref={approvalPreview}>{approval.details}</pre>
-              {approval.details.length > 550 && (
-                <div className="dm-row">
-                  <Control onClick={() => approvalPreview.current?.scrollBy(0, -105)}>Preview up</Control>
-                  <Control onClick={() => approvalPreview.current?.scrollBy(0, 105)}>Preview down</Control>
-                </div>
-              )}
-              <Focusable className="dm-row" flow-children="row">
-                {(["approve", "deny", "cancel"] as const).map((decision) => (
-                  <Control key={decision} primary={decision === "approve"} onClick={() => void dispatch("decide", { id: approval.id, decision })}>
-                    {{ approve: "Approve once", deny: "Deny", cancel: "Cancel turn" }[decision]}
-                  </Control>
-                ))}
-              </Focusable>
-            </div>
-          )}
-          {state.activity.length > 0 && (
-            <>
-              <div className="dm-row"><Control onClick={() => setShowActivity(!showActivity)}>
-                {showActivity ? "Hide tool activity" : `Tool activity · ${state.activity.length}`}
-              </Control></div>
-              {showActivity && <ul className="dm-activity">{state.activity.map((item, index) => (
-                <li key={index}><span>{toolLabel(item.tool)}</span><span>{item.status}</span></li>
-              ))}</ul>}
-            </>
-          )}
-          <div ref={composer}>
+          {approval && <Focusable className="dm-row" flow-children="row">
+            {(["approve", "deny", "cancel"] as const).map((decision) => (
+              <Control key={decision} primary={decision === "approve"} onClick={() => void dispatch("decide", { id: approval.id, decision })}>
+                {{ approve: "Approve once", deny: "Deny", cancel: "Cancel turn" }[decision]}
+              </Control>
+            ))}
+          </Focusable>}
+          {!approval && <div className="dm-composer" ref={composer}>
             <TextField label="Message" value={input} onChange={(event) => updateDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.nativeEvent.isComposing && canSend) {
@@ -255,27 +262,27 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
                   void send();
                 }
               }} />
-          </div>
-          {voice.state !== "idle" && <p className="dm-voice" role="status">
-            {voice.state === "recording" ? <>Recording <progress value={voice.level} max={100} /></> : "Transcribing offline…"}
-          </p>}
-          <Focusable className="dm-row" flow-children="row">
-            {active ? <Control warning onClick={() => void dispatch("stop")}>Stop</Control>
-              : ready ? <Control primary disabled={!canSend} onClick={() => void send()}>Send</Control>
-                : <Control primary onClick={() => setPage("settings")}>Set up {provider}</Control>}
-            {retry && !active && <Control disabled={!ready} onClick={() => void dispatch("retry")}>Retry</Control>}
-            {voice.available && <Control disabled={voice.state === "transcribing"} onClick={voiceToggle}>
-              {voice.state === "recording" ? "Finish dictation" : "Dictate"}
-            </Control>}
-          </Focusable>
-        </>
+            {voice.state !== "idle" && <p className="dm-voice" role="status">
+              {voice.state === "recording" ? <>Recording <progress value={voice.level} max={100} /></> : "Transcribing offline…"}
+            </p>}
+            <Focusable className="dm-row" flow-children="row">
+              {active ? <Control warning onClick={() => void dispatch("stop")}>Stop</Control>
+                : ready ? <Control primary disabled={!canSend} onClick={() => void send()}>Send</Control>
+                  : <Control primary onClick={() => setPage("settings")}>Set up {provider}</Control>}
+              {retry && !active && <Control disabled={!ready} onClick={() => void dispatch("retry")}>Retry</Control>}
+              {voice.available && <Control disabled={voice.state === "transcribing"} onClick={voiceToggle}>
+                {voice.state === "recording" ? "Finish" : "Dictate"}
+              </Control>}
+            </Focusable>
+          </div>}
+        </Focusable>
       )}
     </Focusable>
   );
 }
 
 function Expanded() {
-  return <div style={{ overflow: "auto", height: "100%" }}><Panel expanded /></div>;
+  return <Panel expanded />;
 }
 
 export default definePlugin(() => {

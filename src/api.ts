@@ -62,6 +62,8 @@ export type Snapshot = {
     level: number;
     draft: { id: string; text: string } | null;
     error: string | null;
+    setup_progress: number | null;
+    setup_error: string | null;
   };
 };
 

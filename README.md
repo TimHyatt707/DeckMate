@@ -6,9 +6,9 @@
 
 ## Preview
 
-![DeckMate chat and update settings](https://raw.githubusercontent.com/TimHyatt707/DeckMate/main/docs/images/deckmate-preview.png)
+![DeckMate chat and optional voice setup](https://raw.githubusercontent.com/TimHyatt707/DeckMate/main/docs/images/deckmate-preview.png)
 
-*Desktop preview of DeckMate with example chat and update data.*
+*Desktop preview of DeckMate with example chat data.*
 
 ## Install on Steam Deck
 
@@ -43,7 +43,7 @@ Decky replaces the plugin in place. Chats, provider settings, sign-in, and confi
 
 ### Optional offline dictation
 
-Use a trusted Linux x86_64 build of `whisper-cli` from whisper.cpp and verify its origin and checksum. Place it in the plugin's `voice` directory with executable permissions. Place the verified `ggml-tiny.en-q5_1.bin` model in the same directory. DeckMate shows its data directory in Settings. The default voice directory is typically `/home/deck/homebrew/data/DeckMate/voice`. If your build uses shared libraries, use a build with the needed libraries available on your Deck. [whisper.cpp source and build instructions](https://github.com/ggml-org/whisper.cpp) · [Quantized English model and published SHA-256](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny.en-q5_1.bin)
+Open **DeckMate → Settings → Set up voice dictation**. The GitHub installer includes a build of whisper.cpp for Steam Deck. Voice setup downloads and verifies the 32 MB English speech model, then stores it in DeckMate’s data directory. [whisper.cpp source](https://github.com/ggml-org/whisper.cpp) · [English model and SHA-256](https://huggingface.co/ggerganov/whisper.cpp/blob/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-tiny.en-q5_1.bin)
 
 Select **Dictate** to record the default PipeWire input. Select **Finish dictation** to transcribe, or wait for the 35-second recording limit. Edit the draft before sending. Voice data stays local. For Bluetooth, select the headset's microphone as the default input in SteamOS. [PipeWire recording manual](https://docs.pipewire.org/page_man_pw-cat_1.html)
 
@@ -61,6 +61,8 @@ npm run package
 ```
 
 `npm run package` creates `release/DeckMate.zip` and its SHA-256 file. On Windows use `npm.cmd` where PowerShell execution policy requires it. Set `DECKMATE_PYTHON` to a Python executable if needed. Linux is required to exercise DeckMate's real filesystem safety checks and runtime. For a signed-out smoke test, run `python3 scripts/smoke_codex.py` on Linux x86_64. Add `--device-code` to request and cancel a real sign-in code, or `--mock-model` to verify streaming and tool results through App Server against a local test endpoint.
+
+To include the optional Whisper executable in a local build, run `bash scripts/build-whisper.sh` on Linux x86_64 with Git, CMake, and a C++ compiler before packaging. GitHub Actions does this for released ZIPs.
 
 For a release, update the version in `package.json` and `package-lock.json`, then push a matching annotated tag such as `v0.2.1`. Its annotation becomes the release notes. GitHub Actions type-checks, builds, tests, and packages the installer before publishing the ZIP and checksum. The latest-download link follows the newest published version.
 

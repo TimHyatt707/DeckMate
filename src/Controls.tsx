@@ -6,6 +6,7 @@ export function Control({ children, onClick, disabled, primary, warning }: {
 }) {
   return (
     <DialogButton
+      style={{ minWidth: 0, width: "100%", maxWidth: "100%", margin: 0 }}
       className={["dm-button", primary && "dm-primary", warning && "dm-warning"].filter(Boolean).join(" ")}
       disabled={disabled}
       onClick={onClick}

@@ -64,6 +64,8 @@ class Plugin:
                 service.setup_action(args["action"])
             elif action == "voice_start":
                 await service.voice.start()
+            elif action == "voice_setup":
+                service.voice.setup()
             elif action == "voice_stop":
                 await service.voice.stop()
             elif action == "voice_cancel":

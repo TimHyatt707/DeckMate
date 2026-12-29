@@ -22,6 +22,22 @@ export function SettingsPanel({ state, dispatch, onBack }: { state: Snapshot; di
     <>
       <div className="dm-row"><Control onClick={onBack}>Back to chat</Control></div>
       <UpdatesPanel state={state} dispatch={dispatch} />
+      <section className="dm-card" aria-label="Voice dictation">
+        <strong>Voice dictation</strong>
+        {state.voice.available ? (
+          <p className="dm-caption">Ready. Select Dictate in chat to speak a message.</p>
+        ) : (
+          <>
+            <p className="dm-caption">Downloads a 32 MB English speech model. Voice stays on your Deck.</p>
+            <div className="dm-row">
+              <Control disabled={state.voice.setup_progress !== null} onClick={() => void dispatch("voice_setup")}>
+                {state.voice.setup_progress === null ? "Set up voice dictation" : `Downloading Whisper · ${state.voice.setup_progress}%`}
+              </Control>
+            </div>
+          </>
+        )}
+        {state.voice.setup_error && <p className="dm-error" role="alert">{state.voice.setup_error}</p>}
+      </section>
       <DropdownItem
         label="Provider" selectedOption={settings.provider} disabled={lock}
         rgOptions={Object.entries(providerLabels).map(([data, label]) => ({ data, label }))}
@@ -152,9 +168,6 @@ export function SettingsPanel({ state, dispatch, onBack }: { state: Snapshot; di
         </div>
       )}
       <div className="dm-divider" />
-      <p className="dm-caption">
-        {state.voice.available ? "Offline dictation is ready." : "Offline dictation needs the optional whisper.cpp files in the README."}
-      </p>
       <p className="dm-caption dm-path">{state.data_path}</p>
       <div className="dm-row"><Control onClick={() => setHistory(!history)}>{history ? "Hide" : "Show"} action history</Control></div>
       {history && (

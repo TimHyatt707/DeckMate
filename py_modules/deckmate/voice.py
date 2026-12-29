@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .runtime import child_environment, stop_process
 from .state import UserError, private_dir
+from .voice_assets import BUNDLED_WHISPER, MODEL_NAME, install_voice
 
 
 class Dictation:
@@ -20,6 +21,9 @@ class Dictation:
         self.level = 0
         self.result = None
         self.error = None
+        self.setup_task = None
+        self.setup_progress = None
+        self.setup_error = None
 
     @property
     def binary(self):
@@ -27,14 +31,50 @@ class Dictation:
 
     @property
     def model(self):
-        return self.directory / "ggml-tiny.en-q5_1.bin"
+        return self.directory / MODEL_NAME
 
     def available(self):
         return all(p.is_file() for p in (Path("/usr/bin/pw-record"), self.binary, self.model)) and os.access(self.binary, os.X_OK)
 
+    def setup(self):
+        if self.setup_task or self.state != "idle":
+            raise UserError("Wait for the current voice action to finish.")
+        if not BUNDLED_WHISPER.is_file():
+            raise UserError("Install the current DeckMate ZIP to get the bundled Whisper program.")
+        if not Path("/usr/bin/pw-record").is_file():
+            raise UserError("SteamOS's PipeWire microphone recorder is unavailable.")
+        self.setup_error = None
+        self.setup_progress = 0
+        self.setup_task = asyncio.create_task(self.prepare())
+        self.changed()
+
+    async def prepare(self):
+        def progress(percent):
+            self.setup_progress = percent
+            self.changed()
+
+        try:
+            await install_voice(self.directory, BUNDLED_WHISPER, progress)
+        except UserError as error:
+            self.setup_error = str(error)
+        except OSError:
+            self.setup_error = "DeckMate could not save the voice files. Check internal storage and retry."
+        finally:
+            self.setup_progress = None
+            self.setup_task = None
+            self.changed()
+
+    async def close(self):
+        if self.setup_task:
+            self.setup_task.cancel()
+            await asyncio.gather(self.setup_task, return_exceptions=True)
+        await self.cancel()
+
     async def start(self):
+        if self.setup_task:
+            raise UserError("Wait for voice setup to finish.")
         if not self.available():
-            raise UserError("Install the optional offline dictation files listed in the README.")
+            raise UserError("Open DeckMate Settings and select Set up voice dictation.")
         if self.task and not self.task.done():
             raise UserError("Dictation is already active.")
         self.result = self.error = None
