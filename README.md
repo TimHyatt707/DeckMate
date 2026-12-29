@@ -14,7 +14,7 @@
 
 1. In Gaming Mode, press **…**, open **Decky → Settings**, and turn on **Developer Mode**.
 2. In the **Developer** section, choose **Install Plugin from URL** and enter `https://github.com/TimHyatt707/DeckMate/releases/latest/download/DeckMate.zip`. If you downloaded the ZIP to your Deck instead, choose **Install Plugin from ZIP File** and select it without unzipping.
-3. Open **DeckMate → Settings → Install Codex**. The first setup downloads about 127 MB. Allow about 400 MB free for installation.
+3. Open **DeckMate → Settings → Install Codex**. The first setup downloads about 127 MB. Allow 500 MB free for the download and unpacked runtime.
 4. Enable **Device code login** under **ChatGPT → Settings → Security**. In DeckMate, select **Sign in** and enter the displayed code at the displayed OpenAI address using a phone or computer.
 5. Return to the chat and ask a question. Try **“Check my battery, memory and disk space.”**
 
@@ -66,7 +66,7 @@ For a release, update the version in `package.json` and `package-lock.json`, the
 
 ## Recovery and known limitations
 
-- **Codex install fails.** Check Wi-Fi and free storage, then select **Reinstall runtime** or retry installation. The binary is published only after the full archive checksum matches. If device sign-in fails, enable device codes in your ChatGPT Security settings and request a new code.
+- **Codex setup fails.** In Settings, retry **Install Codex** and read the message for the failed step. For a certificate error, check the Deck’s date and time and complete any Wi-Fi sign-in page. For a storage error, free space on the internal drive. If Codex is installed and device sign-in fails, enable device codes in your ChatGPT Security settings and request a new code.
 - **A response stops after sleep or Wi-Fi loss.** Reopen DeckMate and use **Retry**. The plugin reconnects on demand. Local history persists. When the subprocess has gone idle or the Deck restarts, Codex receives a bounded transcript instead of its prior in-memory thread.
 - **Game detection misses a title.** The panel uses Steam's exposed running app information and a backend process scan. Detection and Proton prefix discovery vary for shortcuts, custom launchers, and relocated paths.
 - **A game config needs restoring.** Close the game. Find the backup filename in **Settings → Action history**, then find the file under `backups/` in the data directory. Copy that backup over the original path from Desktop Mode. Mods with required dependencies should be installed through Prism's Modrinth browser.

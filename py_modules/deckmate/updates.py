@@ -3,11 +3,13 @@
 import asyncio
 import json
 import re
+import ssl
 import time
 from pathlib import Path
 
 import aiohttp
 
+from .network import tls_context
 from .state import read_json, write_json
 
 RELEASES = "https://github.com/TimHyatt707/DeckMate/releases"
@@ -46,7 +48,8 @@ async def fetch_latest_version():
     timeout = aiohttp.ClientTimeout(total=10)
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "DeckMate-Update-Check"}
     async with aiohttp.ClientSession(timeout=timeout, headers=headers) as client:
-        async with client.get(LATEST_API, allow_redirects=False) as response:
+        async with client.get(LATEST_API, ssl=tls_context(), allow_redirects=False) as response:
+            response.raise_for_status()
             if response.status != 200:
                 raise ValueError("GitHub did not return a release")
             payload = bytearray()
@@ -103,8 +106,14 @@ class Updates:
             checked_at = int(time.time())
             write_json(self.path, {"version": latest, "checked_at": checked_at})
             self.latest, self.checked_at = latest, checked_at
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, OSError):
-            self.error = "Could not check GitHub for updates. Check Wi-Fi and try again."
+        except (ssl.SSLError, aiohttp.ClientSSLError):
+            self.error = "Could not verify GitHub's certificate. Check the Deck's date and time."
+        except aiohttp.ClientResponseError as error:
+            self.error = f"GitHub refused the update check (HTTP {error.status}). Try again later."
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            self.error = "The Deck could not reach GitHub to check for updates."
+        except (ValueError, OSError):
+            self.error = "Could not check GitHub for updates. Try again later."
         finally:
             self.task = None
             self.changed()

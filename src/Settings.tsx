@@ -35,10 +35,10 @@ export function SettingsPanel({ state, dispatch, onBack }: { state: Snapshot; di
           <strong>ChatGPT account</strong>
           {state.codex.setting_up && state.codex.progress === null && <p className="dm-caption">Connecting to Codex…</p>}
           {state.codex.progress !== null ? (
-            <p>Installing Codex {state.codex.version} · {state.codex.progress}%</p>
+            <p>{state.codex.progress === 100 ? "Verifying and unpacking Codex…" : `Downloading Codex ${state.codex.version} · ${state.codex.progress}%`}</p>
           ) : !state.codex.installed ? (
             <>
-              <p>Download the official Codex runtime over Wi-Fi. About 127 MB.</p>
+              <p>The Codex download is about 127 MB. Keep 500 MB free while it installs.</p>
               <div className="dm-row"><Control primary disabled={codexBusy} onClick={() => setup("install")}>Install Codex</Control></div>
             </>
           ) : state.codex.login ? (

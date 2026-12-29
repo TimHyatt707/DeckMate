@@ -1,6 +1,6 @@
 {
   "name": "deckmate",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "A Gaming Mode assistant for Steam Deck",
   "license": "BSD-3-Clause",

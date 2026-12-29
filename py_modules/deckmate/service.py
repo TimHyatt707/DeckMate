@@ -142,9 +142,12 @@ class Service:
     async def account_read(self):
         try:
             await self.codex.read_account()
-        except (OSError, asyncio.TimeoutError, UserError):
+        except UserError as error:
             self.codex.account = None
-            self.error = "Could not connect to Codex. Check Wi-Fi or reinstall the runtime, then refresh."
+            self.error = str(error)
+        except (OSError, asyncio.TimeoutError):
+            self.codex.account = None
+            self.error = "The installed Codex runtime did not respond. Use Check connection to retry."
         finally:
             self.schedule_idle()
             self.changed()
@@ -180,8 +183,12 @@ class Service:
             await action()
         except UserError as error:
             self.error = str(error)
-        except (OSError, ValueError, asyncio.TimeoutError, aiohttp.ClientError):
-            self.error = "Codex setup failed. Check Wi-Fi and available storage, then retry."
+        except asyncio.TimeoutError:
+            self.error = "Codex took too long to respond. Retry the current step."
+        except OSError:
+            self.error = "DeckMate could not access the installed Codex runtime. Reinstall it from Settings."
+        except (ValueError, TypeError):
+            self.error = "Codex returned an unexpected setup response. Reinstall the runtime and try again."
         finally:
             self.setup = None
             self.progress = None
@@ -198,6 +205,8 @@ class Service:
         await self.codex.close()
         progress(0)
         await self.runtime.install(progress)
+        self.progress = None
+        self.changed()
         await self.codex.read_account()
 
     def set_settings(self, value):
