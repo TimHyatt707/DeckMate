@@ -158,6 +158,11 @@ function Panel({ expanded = false }: { expanded?: boolean }) {
           {game ? `${game}${appId ? ` · ${appId}` : ""}` : "No active Steam game detected"}
         </p>
       </header>
+      {page === "chat" && state.updates.available && (
+        <div className="dm-row">
+          <Control onClick={() => setPage("settings")}>DeckMate v{state.updates.available} available</Control>
+        </div>
+      )}
       {displayError && <div className="dm-error" role="alert">{displayError}</div>}
       {page === "settings" ? <SettingsPanel state={state} dispatch={dispatch} onBack={back} /> : page === "options" ? (
         <>

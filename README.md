@@ -14,6 +14,14 @@
 
 DeckMate targets LCD and OLED Steam Decks with Decky Loader 4.x. Decky runs the plugin as the Gaming Mode user. Codex and DeckMate data live in Decky's writable per-plugin runtime directory. Installation of Codex requires no Node.js, system package installation, or changes to SteamOS. [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader/releases/latest) · [Codex device-code sign-in](https://developers.openai.com/codex/auth) · [Codex plan eligibility and limits](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
 
+## Update DeckMate
+
+- **From v0.1.0**, install once more from the same URL above, over the existing plugin. This installs the update checker.
+- **From v0.2.0 onward**, DeckMate checks GitHub when you open it, at most once a day. When it finds an update, select the update notice and choose **Copy link & open Decky**. Paste the copied URL into **Install Plugin from URL**, then confirm the install.
+- Check anytime under **DeckMate → Settings → Check for updates**. Use **Check on open** there to change automatic checks. If clipboard access is unavailable, **Show link** gives you the URL and a copy control.
+
+Decky replaces the plugin in place. Chats, provider settings, sign-in, and configuration backups live in a separate data directory. Decky’s usual **Plugins** update list tracks the selected Decky store, while DeckMate’s update check follows its GitHub releases.
+
 ### Using DeckMate
 
 - Select **Message** to use Steam's keyboard, then **Send**. DeckMate also offers **X** to focus the composer when Steam forwards that input, and **Y** to control optional dictation. Steam's **STEAM + X** shortcut remains available. Use the Deck's normal D-pad, stick, **A**, and **B** navigation.
@@ -47,6 +55,8 @@ npm run package
 ```
 
 `npm run package` creates `release/DeckMate.zip` and its SHA-256 file. On Windows use `npm.cmd` where PowerShell execution policy requires it. Set `DECKMATE_PYTHON` to a Python executable if needed. Linux is required to exercise DeckMate's real filesystem safety checks and runtime. For a signed-out smoke test, run `python3 scripts/smoke_codex.py` on Linux x86_64. Add `--device-code` to request and cancel a real sign-in code, or `--mock-model` to verify streaming and tool results through App Server against a local test endpoint.
+
+For a release, update the version in `package.json` and `package-lock.json`, then push a matching annotated tag such as `v0.2.1`. Its annotation becomes the release notes. GitHub Actions type-checks, builds, tests, and packages the installer before publishing the ZIP and checksum. The latest-download link follows the newest published version.
 
 ## Recovery and known limitations
 

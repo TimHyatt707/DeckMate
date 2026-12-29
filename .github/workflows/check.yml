@@ -16,6 +16,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          version = json.loads(Path("package.json").read_text())["version"]
+          if not re.fullmatch(r"(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}", version):
+              raise SystemExit("Expected a stable version in package.json")
+          if os.environ["GITHUB_REF_NAME"] != f"v{version}":
+              raise SystemExit("The release tag must match package.json")
+          PY
       - run: npm ci
       - run: python3 -m pip install -r requirements-dev.txt
       - run: npm run typecheck
@@ -26,3 +41,42 @@ jobs:
         with:
           name: DeckMate
           path: release/DeckMate.zip*
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: deckmate-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DeckMate
+          path: release
+      - name: Publish tested DeckMate ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum -c DeckMate.zip.sha256)
+          tag="$GITHUB_REF_NAME"
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          set_latest=false
+          if [[ "$(printf '%s\n%s\n' "$tag" "$latest" | sort -V | tail -n 1)" == "$tag" ]]; then
+            set_latest=true
+          fi
+          assets=(release/DeckMate.zip release/DeckMate.zip.sha256)
+          if draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "$draft" == "true" ]]; then
+              gh release upload "$tag" "${assets[@]}" --clobber
+              gh release edit "$tag" --draft=false --latest="$set_latest"
+            fi
+          else
+            gh release create "$tag" "${assets[@]}" --title "DeckMate $tag" --verify-tag \
+              --notes-from-tag --latest="$set_latest"
+          fi

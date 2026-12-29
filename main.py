@@ -22,7 +22,10 @@ class Plugin:
         if os.name != "posix" or os.getuid() == 0:
             raise UserError("DeckMate requires Decky's unprivileged Linux plugin runtime.")
         if self.service is None:
-            self.service = Service(Path(decky.DECKY_PLUGIN_RUNTIME_DIR), Path(decky.DECKY_USER_HOME), decky.emit)
+            self.service = Service(
+                Path(decky.DECKY_PLUGIN_RUNTIME_DIR), Path(decky.DECKY_USER_HOME), decky.emit,
+                os.getenv("DECKY_PLUGIN_VERSION"),
+            )
         return self.service
 
     async def get_state(self):
@@ -32,9 +35,13 @@ class Plugin:
         try:
             service = self._get_service()
             if action == "open":
+                if service.store.settings["auto_check_updates"]:
+                    service.updates.check()
                 if service.store.settings["provider"] == "codex":
                     service.refresh_connection()
                 await service.refresh_game()
+            elif action == "check_update":
+                service.updates.check(manual=True)
             elif action == "new":
                 service.new_chat()
             elif action == "select":

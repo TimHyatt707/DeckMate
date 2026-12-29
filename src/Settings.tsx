@@ -2,6 +2,7 @@ import { useState } from "react";
 import { DropdownItem, TextField, ToggleField } from "@decky/ui";
 import { Dispatch, providerLabels, Snapshot, toolLabel } from "./api";
 import { Control, confirm } from "./Controls";
+import { UpdatesPanel } from "./Updates";
 
 export function SettingsPanel({ state, dispatch, onBack }: { state: Snapshot; dispatch: Dispatch; onBack: () => void }) {
   const settings = state.settings;
@@ -20,6 +21,7 @@ export function SettingsPanel({ state, dispatch, onBack }: { state: Snapshot; di
   return (
     <>
       <div className="dm-row"><Control onClick={onBack}>Back to chat</Control></div>
+      <UpdatesPanel state={state} dispatch={dispatch} />
       <DropdownItem
         label="Provider" selectedOption={settings.provider} disabled={lock}
         rgOptions={Object.entries(providerLabels).map(([data, label]) => ({ data, label }))}

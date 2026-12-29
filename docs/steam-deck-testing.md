@@ -9,6 +9,9 @@ Run on a physical LCD and OLED Steam Deck where available. Record SteamOS versio
 - [ ] Enable device authentication and sign into ChatGPT from a phone. Confirm account, usage, and sign-out on the Deck.
 - [ ] Send a real prompt from Gaming Mode and see text stream. Close and reopen the Quick Access panel while the reply is active.
 - [ ] Check Fix/Retry after Wi-Fi loss, suspend with a turn in progress, and restart Decky with an active session.
+- [ ] Install a newer ZIP over an older version through Decky’s Developer page. Confirm conversations, provider sign-in and backups are still present.
+- [ ] With an older DeckMate that supports updates, check for a newer release. Use **Copy link & open Decky**, paste the URL, verify Decky prompts before installing, and confirm DeckMate reports the new version. Try **Show link** if clipboard copying is unavailable.
+- [ ] Disable **Check on open** and verify manual checks still work. Check the status when GitHub is unreachable.
 
 ## Controller and layout
 

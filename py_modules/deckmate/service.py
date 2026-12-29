@@ -14,6 +14,7 @@ from .providers import StreamingProvider, endpoint
 from .runtime import CODEX_VERSION, CodexRuntime
 from .state import Store, UserError
 from .tools import TOOLS, DeckTools
+from .updates import Updates
 from .voice import Dictation
 
 TURN_TIMEOUT = 360
@@ -21,7 +22,7 @@ IDLE_TIMEOUT = 180
 
 
 class Service:
-    def __init__(self, directory, home, emit):
+    def __init__(self, directory, home, emit, installed_version=None):
         self.home = home
         self.store = Store(directory)
         self.emit = emit
@@ -42,6 +43,7 @@ class Service:
         self.runtime = CodexRuntime(directory)
         self.codex = Codex(self.runtime, self.changed)
         self.voice = Dictation(directory, home, self.changed)
+        self.updates = Updates(directory, installed_version, self.changed)
         self.tools = DeckTools(home, self.store, self.ask, self.feedback)
         if not self.store.chats:
             self.new_chat()
@@ -60,6 +62,7 @@ class Service:
             "chat": self.current(), "active": self.active is not None, "approval": self.approval,
             "activity": self.activity[-15:], "history": self.store.history[-25:][::-1], "error": self.error,
             "game": self.game, "tool_names": list(TOOLS), "data_path": str(self.store.directory),
+            "updates": self.updates.snapshot(),
             "codex": {"installed": self.runtime.available(), "version": CODEX_VERSION,
                       "setting_up": self.setup is not None,
                       "account": self.codex.account, "login": self.codex.login, "login_error": self.codex.login_error,
@@ -206,6 +209,8 @@ class Service:
             raise UserError("Choose an available provider and permission mode.")
         if type(result["share_game"]) is not bool:
             raise UserError("Invalid game context setting.")
+        if type(result["auto_check_updates"]) is not bool:
+            raise UserError("Invalid update check setting.")
         for key in ("gemini_model", "compatible_model", "compatible_url"):
             if not isinstance(result[key], str) or len(result[key]) > 500:
                 raise UserError("Invalid provider setting.")
@@ -222,6 +227,8 @@ class Service:
         self.codex.thread = None
         self.tools.mods.clear()
         self.error = None
+        if value.get("auto_check_updates") is True:
+            self.updates.check()
         self.changed()
 
     def trusted_path(self, raw):
@@ -377,5 +384,6 @@ class Service:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        await self.updates.close()
         await self.voice.cancel()
         await self.codex.close()

@@ -12,6 +12,7 @@ DEFAULTS = {
     "provider": "codex",
     "mode": "assist",
     "share_game": False,
+    "auto_check_updates": True,
     "gemini_model": "gemini-3.5-flash-lite",
     "compatible_model": "",
     "compatible_url": "",

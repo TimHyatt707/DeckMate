@@ -5,6 +5,7 @@ export type Settings = {
   provider: Provider;
   mode: "ask" | "assist" | "custom";
   share_game: boolean;
+  auto_check_updates: boolean;
   gemini_model: string;
   compatible_model: string;
   compatible_url: string;
@@ -37,6 +38,14 @@ export type Snapshot = {
   game: Game[];
   tool_names: string[];
   data_path: string;
+  updates: {
+    installed: string | null;
+    available: string | null;
+    url: string | null;
+    checking: boolean;
+    checked_at: number | null;
+    error: string | null;
+  };
   codex: {
     installed: boolean;
     setting_up: boolean;
