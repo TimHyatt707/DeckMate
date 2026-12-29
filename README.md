@@ -1,12 +1,14 @@
 # DeckMate
 
-DeckMate is a Decky Loader plugin for chatting with Codex and troubleshooting a Steam Deck from Gaming Mode. It streams replies in the Quick Access Menu, keeps local conversations, and asks before sharing a game file or changing one.
+**Get help with your Steam Deck without leaving your game.** Open DeckMate from the **…** menu to ask why a game won’t launch, check what’s using your storage, or see which version of Proton you have. DeckMate can check your device and asks before sharing game files or changing settings.
+
+[Download DeckMate.zip](https://github.com/TimHyatt707/DeckMate/releases/latest/download/DeckMate.zip) · [Release notes](https://github.com/TimHyatt707/DeckMate/releases/latest)
 
 ## Install on Steam Deck
 
-1. Copy `release/DeckMate.zip` to the Deck, for example to `/home/deck/Downloads`. Keep it zipped.
-2. In Gaming Mode, press **…**, open Decky settings, enable **Developer Mode**, and select **Install Plugin from ZIP File** in the Developer section. Choose the ZIP and confirm.
-3. Open **DeckMate → Settings → Install Codex**. DeckMate downloads and checks the pinned official Codex 0.180.0 Linux x86_64 release (127 MB). Allow about 400 MB free for installation.
+1. In Gaming Mode, press **…**, open **Decky → Settings**, and turn on **Developer Mode**.
+2. In the **Developer** section, choose **Install Plugin from URL** and enter `https://github.com/TimHyatt707/DeckMate/releases/latest/download/DeckMate.zip`. If you downloaded the ZIP to your Deck instead, choose **Install Plugin from ZIP File** and select it without unzipping.
+3. Open **DeckMate → Settings → Install Codex**. The first setup downloads about 127 MB. Allow about 400 MB free for installation.
 4. Enable **Device code login** under **ChatGPT → Settings → Security**. In DeckMate, select **Sign in** and enter the displayed code at the displayed OpenAI address using a phone or computer.
 5. Return to the chat and ask a question. Try **“Check my battery, memory and disk space.”**
 
