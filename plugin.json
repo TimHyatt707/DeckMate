@@ -1,0 +1,10 @@
+{
+  "name": "DeckMate",
+  "author": "DeckMate contributors",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["utility", "assistant"],
+    "description": "Chat with Codex and diagnose your Steam Deck from Gaming Mode."
+  }
+}

@@ -1,0 +1,60 @@
+# DeckMate
+
+DeckMate is a Decky Loader plugin for chatting with Codex and troubleshooting a Steam Deck from Gaming Mode. It streams replies in the Quick Access Menu, keeps local conversations, and asks before sharing a game file or changing one.
+
+## Install on Steam Deck
+
+1. Copy `release/DeckMate.zip` to the Deck, for example to `/home/deck/Downloads`. Keep it zipped.
+2. In Gaming Mode, press **…**, open Decky settings, enable **Developer Mode**, and select **Install Plugin from ZIP File** in the Developer section. Choose the ZIP and confirm.
+3. Open **DeckMate → Settings → Install Codex**. DeckMate downloads and checks the pinned official Codex 0.180.0 Linux x86_64 release (127 MB). Allow about 400 MB free for installation.
+4. Enable **Device code login** under **ChatGPT → Settings → Security**. In DeckMate, select **Sign in** and enter the displayed code at the displayed OpenAI address using a phone or computer.
+5. Return to the chat and ask a question. Try **“Check my battery, memory and disk space.”**
+
+DeckMate targets LCD and OLED Steam Decks with Decky Loader 4.x. Decky runs the plugin as the Gaming Mode user. Codex and DeckMate data live in Decky's writable per-plugin runtime directory. Installation of Codex requires no Node.js, system package installation, or changes to SteamOS. [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader/releases/latest) · [Codex device-code sign-in](https://developers.openai.com/codex/auth) · [Codex plan eligibility and limits](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)
+
+### Using DeckMate
+
+- Select **Message** to use Steam's keyboard, then **Send**. DeckMate also offers **X** to focus the composer when Steam forwards that input, and **Y** to control optional dictation. Steam's **STEAM + X** shortcut remains available. Use the Deck's normal D-pad, stick, **A**, and **B** navigation.
+- **Expand** opens a full-width Steam route. **Conversations** opens conversation selection, creation and clearing. **Scroll up**, **Scroll down** and **Latest** provide controller access to long replies.
+- **Stop** interrupts the active turn. **Retry** retries the last stopped or failed answer. Closing the Quick Access Menu keeps the turn running. Pending approvals expire after two minutes.
+- **Approve once** authorizes the displayed action. **Deny** returns the decision to the model. **Cancel turn** stops it. The action history is available in Settings.
+- The status line displays the current Steam app on the Deck. Turn on **Share current game with provider** to include backend-detected game names and App IDs in prompts. In Ask mode the model can request this through a tool and you decide each time.
+
+### Other providers
+
+- **Gemini** accepts a key from Google AI Studio and a model ID. The default is `gemini-3.5-flash-lite`. Availability, quota, and data handling depend on your Google project and tier. [Gemini model pricing](https://ai.google.dev/gemini-api/docs/pricing)
+- **OpenAI-compatible** accepts a Chat Completions base URL, model ID, and optional key. For Ollama on the Deck, use `http://127.0.0.1:11434/v1`. For LM Studio, use its configured `/v1` address. Remote endpoints use HTTPS. The endpoint and model must support streaming tool calls for Deck diagnostics. [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
+
+### Optional offline dictation
+
+Use a trusted Linux x86_64 build of `whisper-cli` from whisper.cpp and verify its origin and checksum. Place it in the plugin's `voice` directory with executable permissions. Place the verified `ggml-tiny.en-q5_1.bin` model in the same directory. DeckMate shows its data directory in Settings. The default voice directory is typically `/home/deck/homebrew/data/DeckMate/voice`. If your build uses shared libraries, use a build with the needed libraries available on your Deck. [whisper.cpp source and build instructions](https://github.com/ggml-org/whisper.cpp) · [Quantized English model and published SHA-256](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-tiny.en-q5_1.bin)
+
+Select **Dictate** to record the default PipeWire input. Select **Finish dictation** to transcribe, or wait for the 35-second recording limit. Edit the draft before sending. Voice data stays local. For Bluetooth, select the headset's microphone as the default input in SteamOS. [PipeWire recording manual](https://docs.pipewire.org/page_man_pw-cat_1.html)
+
+## Development
+
+Use Node.js 22 or later and Python 3.11 or later. The packaged Python plugin uses the aiohttp copy already provided by Decky Loader.
+
+```sh
+npm ci
+python3 -m pip install -r requirements-dev.txt
+npm run typecheck
+npm run build
+python3 -m unittest discover -s tests -v
+npm run package
+```
+
+`npm run package` creates `release/DeckMate.zip` and its SHA-256 file. On Windows use `npm.cmd` where PowerShell execution policy requires it. Set `DECKMATE_PYTHON` to a Python executable if needed. Linux is required to exercise DeckMate's real filesystem safety checks and runtime. For a signed-out smoke test, run `python3 scripts/smoke_codex.py` on Linux x86_64. Add `--device-code` to request and cancel a real sign-in code, or `--mock-model` to verify streaming and tool results through App Server against a local test endpoint.
+
+## Recovery and known limitations
+
+- **Codex install fails.** Check Wi-Fi and free storage, then select **Reinstall runtime** or retry installation. The binary is published only after the full archive checksum matches. If device sign-in fails, enable device codes in your ChatGPT Security settings and request a new code.
+- **A response stops after sleep or Wi-Fi loss.** Reopen DeckMate and use **Retry**. The plugin reconnects on demand. Local history persists. When the subprocess has gone idle or the Deck restarts, Codex receives a bounded transcript instead of its prior in-memory thread.
+- **Game detection misses a title.** The panel uses Steam's exposed running app information and a backend process scan. Detection and Proton prefix discovery vary for shortcuts, custom launchers, and relocated paths.
+- **A game config needs restoring.** Close the game. Find the backup filename in **Settings → Action history**, then find the file under `backups/` in the data directory. Copy that backup over the original path from Desktop Mode. Mods with required dependencies should be installed through Prism's Modrinth browser.
+- Decky exposes navigation for an existing Quick Access panel, and the official plugin API has no supported configurable global input registration for opening a specific plugin. DeckMate uses the default **…** entry. Its shortcuts operate only within the DeckMate view.
+- LCD/OLED layout, physical controls, Steam's keyboard handoff, microphone capture on SteamOS, and an end-to-end subscription-backed reply require a physical Steam Deck acceptance run. The local tests and Linux App Server smoke test have separate coverage.
+
+[Architecture](docs/architecture.md) · [Security and permissions](docs/security.md) · [Steam Deck test checklist](docs/steam-deck-testing.md)
+
+DeckMate uses the BSD 3-Clause license from the official template. Codex is downloaded separately from its Apache-2.0 upstream release. Optional whisper.cpp is MIT-licensed. [Decky template](https://github.com/SteamDeckHomebrew/decky-plugin-template) · [Codex source and license](https://github.com/openai/codex) · [whisper.cpp license](https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE)
