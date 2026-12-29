@@ -2,6 +2,12 @@ name: Build and check
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild and publish
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -9,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -17,7 +25,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify release version
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          DECKMATE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           python3 - <<'PY'
           import json
@@ -28,7 +38,7 @@ jobs:
           version = json.loads(Path("package.json").read_text())["version"]
           if not re.fullmatch(r"(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}", version):
               raise SystemExit("Expected a stable version in package.json")
-          if os.environ["GITHUB_REF_NAME"] != f"v{version}":
+          if os.environ["DECKMATE_TAG"] != f"v{version}":
               raise SystemExit("The release tag must match package.json")
           PY
       - run: npm ci
@@ -43,7 +53,7 @@ jobs:
           path: release/DeckMate.zip*
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     needs: check
     runs-on: ubuntu-latest
     permissions:
@@ -52,6 +62,11 @@ jobs:
       group: deckmate-release
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-tags: true
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: DeckMate
@@ -60,11 +75,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          DECKMATE_TAG: ${{ inputs.tag || github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           (cd release && sha256sum -c DeckMate.zip.sha256)
-          tag="$GITHUB_REF_NAME"
+          tag="$DECKMATE_TAG"
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
           set_latest=false
           if [[ "$(printf '%s\n%s\n' "$tag" "$latest" | sort -V | tail -n 1)" == "$tag" ]]; then
