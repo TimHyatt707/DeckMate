@@ -4,6 +4,12 @@
 
 [Download DeckMate.zip](https://github.com/TimHyatt707/DeckMate/releases/latest/download/DeckMate.zip) · [Release notes](https://github.com/TimHyatt707/DeckMate/releases/latest)
 
+## Preview
+
+![DeckMate chat and update settings](https://raw.githubusercontent.com/TimHyatt707/DeckMate/main/docs/images/deckmate-preview.png)
+
+*Desktop preview of DeckMate with example chat and update data.*
+
 ## Install on Steam Deck
 
 1. In Gaming Mode, press **…**, open **Decky → Settings**, and turn on **Developer Mode**.
